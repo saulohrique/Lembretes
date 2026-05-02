@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Depois — Lembretes Inteligentes</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f4f1ec; --surface: #fdfcf8; --ink: #1c1814; --ink2: #6b5f52;
+  --border: #ddd5c6; --accent: #c8411a; --gold: #b5820a; --green: #2d6a4f;
+  --purple: #6b46c1; --radius: 5px;
+}
+body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--ink); min-height: 100vh; }
+.shell { display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar { width: 240px; min-width: 240px; background: var(--ink); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.sb-logo { padding: 28px 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sb-logo .brand { font-family: 'Playfair Display', serif; font-size: 22px; color: #fff; font-style: italic; }
+.sb-logo .tagline { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.3); margin-top: 4px; }
+.sb-section-label { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.25); padding: 20px 24px 8px; }
+.sb-item { display: flex; align-items: center; gap: 10px; padding: 10px 24px; cursor: pointer; border-left: 3px solid transparent; transition: background 0.15s, border-color 0.15s; color: rgba(255,255,255,0.55); font-size: 14px; user-select: none; }
+.sb-item:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.85); }
+.sb-item.active { background: rgba(255,255,255,0.1); border-left-color: var(--accent); color: #fff; }
+.sb-item .ci { font-size: 16px; width: 20px; text-align: center; }
+.sb-item .cn { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-item .cc { font-family: 'DM Mono', monospace; font-size: 10px; background: rgba(255,255,255,0.1); padding: 1px 6px; border-radius: 20px; }
+.sb-item .cc.due { background: var(--accent); color: #fff; }
+.sb-add-cat { margin: 12px 16px; padding: 9px 12px; background: rgba(255,255,255,0.07); border: 1px dashed rgba(255,255,255,0.2); border-radius: var(--radius); color: rgba(255,255,255,0.45); font-size: 13px; cursor: pointer; text-align: center; transition: all 0.15s; }
+.sb-add-cat:hover { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.8); }
+
+/* MAIN */
+.main { flex: 1; padding: 36px 40px; max-width: 800px; }
+.top-bar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
+.page-title { font-family: 'Playfair Display', serif; font-size: 34px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+.page-sub { font-size: 12px; color: var(--ink2); margin-top: 4px; font-family: 'DM Mono', monospace; }
+.btn-new { padding: 10px 20px; background: var(--accent); color: #fff; border: none; border-radius: var(--radius); font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; white-space: nowrap; margin-top: 6px; }
+.btn-new:hover { background: #a33315; transform: translateY(-1px); }
+
+.section-label { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--ink2); display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ALERT CARDS */
+.alert-card { background: #fff8f6; border: 1.5px solid var(--accent); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 10px; animation: popIn 0.35s ease; display: flex; gap: 16px; align-items: flex-start; }
+@keyframes popIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+.alert-icon { font-size: 28px; margin-top: 2px; }
+.alert-body { flex: 1; min-width: 0; }
+.alert-chip { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); margin-bottom: 5px; }
+.alert-title { font-family: 'Playfair Display', serif; font-size: 16px; margin-bottom: 3px; }
+.alert-note { font-size: 12px; color: var(--ink2); font-family: 'DM Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+.alert-q { font-size: 13px; color: var(--ink2); font-style: italic; margin: 10px 0 12px; }
+.alert-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-yes { padding: 7px 14px; background: var(--green); color: #fff; border: none; border-radius: 3px; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; cursor: pointer; }
+.btn-yes:hover { background: #1e4d38; }
+.btn-snooze { padding: 7px 14px; background: transparent; color: var(--gold); border: 1.5px solid var(--gold); border-radius: 3px; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; cursor: pointer; }
+.btn-snooze:hover { background: rgba(181,130,10,0.07); }
+.btn-remove { padding: 7px 14px; background: transparent; color: var(--ink2); border: 1.5px solid var(--border); border-radius: 3px; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; cursor: pointer; }
+.btn-remove:hover { background: #fff0ee; color: var(--accent); border-color: var(--accent); }
+
+/* REMINDER CARDS */
+.reminder-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 8px; display: flex; align-items: center; gap: 14px; transition: box-shadow 0.2s, border-color 0.2s; animation: popIn 0.3s ease; }
+.reminder-card:hover { box-shadow: 0 3px 14px rgba(0,0,0,0.06); border-color: #cec5b5; }
+.days-block { text-align: center; min-width: 48px; }
+.days-n { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; line-height: 1; color: var(--accent); }
+.days-n.g { color: var(--green); } .days-n.y { color: var(--gold); }
+.days-u { font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink2); }
+.vline { width: 1px; height: 40px; background: var(--border); }
+.r-body { flex: 1; min-width: 0; }
+.r-title { font-family: 'Playfair Display', serif; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-meta { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--ink2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-date { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--ink2); margin-top: 1px; }
+.r-acts { display: flex; gap: 5px; }
+.btn-ico { width: 28px; height: 28px; border: 1.5px solid var(--border); border-radius: 3px; background: transparent; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; color: var(--ink2); }
+.btn-ico:hover { background: #fff0ee; border-color: var(--accent); color: var(--accent); }
+.btn-ico.suggest { border-color: #c4b5fd; color: var(--purple); }
+.btn-ico.suggest:hover { background: #f5f3ff; border-color: var(--purple); }
+
+.empty { text-align: center; padding: 52px 24px; color: var(--ink2); font-family: 'Playfair Display', serif; font-style: italic; font-size: 16px; border: 1.5px dashed var(--border); border-radius: var(--radius); }
+.empty .e-icon { font-size: 36px; display: block; margin-bottom: 12px; }
+.empty .e-sub { font-family: 'DM Sans', sans-serif; font-style: normal; font-size: 13px; color: var(--ink2); margin-top: 6px; }
+
+/* MODALS */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(28,24,20,0.55); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+.overlay.open { display: flex; }
+.modal { background: var(--surface); border: 1.5px solid var(--border); border-radius: 6px; padding: 30px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.15); animation: popIn 0.25s ease; }
+.modal.sm { max-width: 360px; } .modal.md { max-width: 500px; } .modal.lg { max-width: 600px; }
+.modal h3 { font-family: 'Playfair Display', serif; font-size: 22px; margin-bottom: 6px; }
+.modal .m-sub { font-size: 13px; color: var(--ink2); margin-bottom: 22px; }
+
+label { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink2); display: block; margin-bottom: 5px; }
+input[type=text], input[type=url], input[type=number], textarea, select { width: 100%; padding: 9px 13px; border: 1.5px solid var(--border); border-radius: 3px; background: var(--bg); font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink); outline: none; transition: border-color 0.2s; margin-bottom: 14px; }
+textarea { resize: vertical; min-height: 60px; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+.m2col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.btn-primary { padding: 10px 22px; background: var(--accent); color: #fff; border: none; border-radius: 3px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; transition: background 0.2s; }
+.btn-primary:hover { background: #a33315; }
+.btn-ghost { padding: 10px 16px; background: transparent; color: var(--ink2); border: 1.5px solid var(--border); border-radius: 3px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 1px; cursor: pointer; }
+.btn-ghost:hover { border-color: #bbb; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+
+.icon-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; margin-bottom: 14px; }
+.icon-opt { width: 34px; height: 34px; border: 1.5px solid var(--border); border-radius: 3px; background: var(--bg); cursor: pointer; font-size: 17px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.icon-opt:hover { border-color: var(--accent); }
+.icon-opt.sel { border-color: var(--accent); background: #fff8f6; box-shadow: 0 0 0 2px rgba(200,65,26,0.2); }
+
+.danger-zone { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.btn-danger { padding: 8px 14px; background: transparent; color: #c0392b; border: 1.5px solid #e8b4b0; border-radius: 3px; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; cursor: pointer; }
+.btn-danger:hover { background: #fff0ee; }
+
+/* ── SUGGESTIONS MODAL ── */
+.sugg-header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.sugg-header h3 { margin: 0; }
+.ai-badge { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; background: linear-gradient(135deg, #6b46c1, #a855f7); color: #fff; padding: 3px 8px; border-radius: 20px; }
+.sugg-origin { font-size: 13px; color: var(--ink2); margin-bottom: 20px; font-style: italic; }
+
+.sugg-loading { display: flex; flex-direction: column; align-items: center; padding: 32px; gap: 14px; }
+.sugg-spinner { width: 36px; height: 36px; border: 3px solid #e9e4dc; border-top-color: var(--purple); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.sugg-loading-text { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink2); letter-spacing: 1px; }
+
+.sugg-list { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; padding-right: 4px; }
+.sugg-card { background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; transition: border-color 0.2s; }
+.sugg-card:hover { border-color: #c4b5fd; }
+.sugg-card.added { border-color: var(--green); background: #f0faf5; }
+.sugg-info { flex: 1; min-width: 0; }
+.sugg-title { font-family: 'Playfair Display', serif; font-size: 15px; margin-bottom: 4px; }
+.sugg-why { font-size: 12px; color: var(--ink2); line-height: 1.5; margin-bottom: 8px; }
+.sugg-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.sugg-tag { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; background: rgba(107,70,193,0.08); color: var(--purple); border: 1px solid rgba(107,70,193,0.2); padding: 2px 7px; border-radius: 20px; }
+.btn-add-sugg { padding: 7px 14px; background: var(--purple); color: #fff; border: none; border-radius: 3px; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; cursor: pointer; white-space: nowrap; transition: background 0.2s; flex-shrink: 0; }
+.btn-add-sugg:hover { background: #5b3bb0; }
+.btn-add-sugg.done { background: var(--green); cursor: default; }
+
+.sugg-error { text-align: center; padding: 28px; color: var(--ink2); font-size: 14px; }
+.sugg-error .err-icon { font-size: 32px; display: block; margin-bottom: 10px; }
+
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 1px; opacity: 0; transform: translateY(8px); transition: all 0.3s; z-index: 999; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 600px) { .sidebar { display: none; } .main { padding: 20px 16px; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-logo">
+      <div class="brand">Depois.</div>
+      <div class="tagline">Lembretes com intenção</div>
+    </div>
+    <div class="sb-section-label">Categorias</div>
+    <div id="sb-cats"></div>
+    <div class="sb-add-cat" onclick="openCatModal()">+ Nova categoria</div>
+  </aside>
+
+  <main class="main">
+    <div class="top-bar">
+      <div>
+        <div class="page-title" id="page-title">Todos</div>
+        <div class="page-sub" id="page-sub"></div>
+      </div>
+      <button class="btn-new" onclick="openAddModal()">+ Novo lembrete</button>
+    </div>
+    <div id="content-area"></div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ── ADD/EDIT REMINDER ── -->
+<div class="overlay" id="add-overlay">
+  <div class="modal md">
+    <h3 id="add-modal-title">Novo lembrete</h3>
+    <p class="m-sub">Adicione algo que você quer fazer depois.</p>
+    <label>Categoria</label>
+    <select id="add-cat-sel"></select>
+    <label>Título</label>
+    <input type="text" id="add-title" placeholder="Ex: Fazer risoto de cogumelos">
+    <label>Link (opcional)</label>
+    <input type="url" id="add-url" placeholder="https://...">
+    <label>Nota (opcional)</label>
+    <textarea id="add-note" placeholder="Por que isso te interessa?"></textarea>
+    <div class="m2col">
+      <div>
+        <label>Lembrar em</label>
+        <select id="add-days" onchange="toggleCustomDays(this.value)">
+          <option value="1">1 dia</option><option value="3">3 dias</option>
+          <option value="7">7 dias</option><option value="10" selected>10 dias</option>
+          <option value="14">14 dias</option><option value="21">21 dias</option>
+          <option value="30">30 dias</option><option value="60">60 dias</option>
+          <option value="custom">Personalizado…</option>
+        </select>
+      </div>
+      <div id="custom-days-wrap" style="display:none">
+        <label>Número de dias</label>
+        <input type="number" id="add-custom-days" min="1" max="999" placeholder="Ex: 45">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeAddModal()">Cancelar</button>
+      <button class="btn-primary" onclick="saveReminder()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CATEGORY MODAL ── -->
+<div class="overlay" id="cat-overlay">
+  <div class="modal md">
+    <h3 id="cat-modal-title">Nova categoria</h3>
+    <p class="m-sub">Organize seus lembretes como quiser.</p>
+    <label>Nome</label>
+    <input type="text" id="cat-name" placeholder="Ex: Receitas, Livros, Filmes…">
+    <label>Ícone</label>
+    <div class="icon-grid" id="icon-grid"></div>
+    <label>Pergunta de revisão (opcional)</label>
+    <input type="text" id="cat-question" placeholder="Você ainda quer fazer isso?">
+    <div id="cat-danger-zone" class="danger-zone" style="display:none">
+      <button class="btn-danger" onclick="deleteCat()">🗑 Excluir esta categoria</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeCatModal()">Cancelar</button>
+      <button class="btn-primary" onclick="saveCat()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── SNOOZE ── -->
+<div class="overlay" id="snooze-overlay">
+  <div class="modal sm">
+    <h3>Adiar lembrete</h3>
+    <p class="m-sub">Por quanto tempo quer adiar?</p>
+    <label>Adiar por</label>
+    <select id="snooze-sel">
+      <option value="1">+ 1 dia</option><option value="3">+ 3 dias</option>
+      <option value="7" selected>+ 7 dias</option><option value="14">+ 14 dias</option>
+      <option value="30">+ 30 dias</option>
+    </select>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeSnooze()">Cancelar</button>
+      <button class="btn-primary" onclick="confirmSnooze()">Adiar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── SUGGESTIONS MODAL ── -->
+<div class="overlay" id="sugg-overlay">
+  <div class="modal lg">
+    <div class="sugg-header">
+      <h3>Sugestões relacionadas</h3>
+      <span class="ai-badge">✦ IA</span>
+    </div>
+    <div class="sugg-origin" id="sugg-origin"></div>
+    <div id="sugg-body"></div>
+    <div class="modal-footer" style="margin-top:16px">
+      <button class="btn-ghost" onclick="closeSugg()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DKEY = 'depois_v4';
+let state = { cats: [], reminders: [] };
+let activeCat = '__all__';
+let editReminderId = null;
+let editCatId = null;
+let snoozeTarget = null;
+let selectedIcon = '📌';
+let suggReminder = null;
+let addedSuggIds = new Set();
+
+const ICONS = ['📌','📚','🎬','🎵','🍝','☕','🌿','✈️','💡','🛒','🎮','🏋️','🎨','💻','📝','🔧','🌎','❤️','📷','🎯','🧘','🍷','🏡','🎁','📰','⚗️','🧠','🌙','🎭','🎤','🏆','🌸','🐾','🎂','🚀','⭐','🎪'];
+const DEFAULT_CATS = [
+  { id: 'articles', name: 'Artigos',  icon: '📰', question: 'Você ainda quer ler este artigo?' },
+  { id: 'books',    name: 'Livros',   icon: '📚', question: 'Você ainda quer ler este livro?' },
+  { id: 'recipes',  name: 'Receitas', icon: '🍝', question: 'Você ainda quer cozinhar esta receita?' },
+  { id: 'films',    name: 'Filmes',   icon: '🎬', question: 'Você ainda quer assistir este filme?' },
+];
+
+function load() {
+  try { const r = localStorage.getItem(DKEY); if (r) { state = JSON.parse(r); return; } } catch {}
+  state = { cats: DEFAULT_CATS, reminders: [] }; save();
+}
+function save() { localStorage.setItem(DKEY, JSON.stringify(state)); }
+load();
+
+function uid() { return Date.now() + '_' + Math.random().toString(36).slice(2); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function daysLeft(ts) { return Math.ceil((ts - Date.now()) / 86400000); }
+function fmtDate(ts) { return new Date(ts).toLocaleDateString('pt-BR', {day:'2-digit',month:'short',year:'numeric'}); }
+function shorten(url) { try { const u=new URL(url); return u.hostname+(u.pathname.length>1?u.pathname.slice(0,28)+(u.pathname.length>28?'…':''):''); } catch { return (url||'').slice(0,40); } }
+function catById(id) { return state.cats.find(c=>c.id===id); }
+
+let toastT;
+function toast(msg) { const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2500); }
+
+// SIDEBAR
+function renderSidebar() {
+  const now = Date.now();
+  const allDue = state.reminders.filter(r=>r.remindAt<=now).length;
+  let html = `<div class="sb-item ${activeCat==='__all__'?'active':''}" onclick="setActiveCat('__all__')">
+    <span class="ci">🏠</span><span class="cn">Todos</span>
+    ${allDue>0?`<span class="cc due">${allDue}</span>`:`<span class="cc">${state.reminders.length}</span>`}
+  </div>`;
+  state.cats.forEach(cat => {
+    const rems = state.reminders.filter(r=>r.catId===cat.id);
+    const due = rems.filter(r=>r.remindAt<=now).length;
+    html += `<div class="sb-item ${activeCat===cat.id?'active':''}" onclick="setActiveCat('${cat.id}')">
+      <span class="ci">${cat.icon}</span><span class="cn">${esc(cat.name)}</span>
+      ${due>0?`<span class="cc due">${due}</span>`:`<span class="cc">${rems.length}</span>`}
+    </div>`;
+  });
+  document.getElementById('sb-cats').innerHTML = html;
+}
+
+function setActiveCat(id) { activeCat=id; renderSidebar(); renderMain(); }
+
+// MAIN
+function renderMain() {
+  const now = Date.now();
+  const rems = activeCat==='__all__' ? [...state.reminders] : state.reminders.filter(r=>r.catId===activeCat);
+  const due = rems.filter(r=>r.remindAt<=now);
+  const pending = rems.filter(r=>r.remindAt>now).sort((a,b)=>a.remindAt-b.remindAt);
+
+  if (activeCat==='__all__') {
+    document.getElementById('page-title').innerHTML = 'Todos';
+    document.getElementById('page-sub').textContent = `${state.reminders.length} lembrete${state.reminders.length!==1?'s':''}`;
+    document.getElementById('page-title').ondblclick = null;
+    document.getElementById('page-title').style.cursor = '';
+  } else {
+    const cat = catById(activeCat);
+    document.getElementById('page-title').innerHTML = `<span>${cat.icon}</span> ${esc(cat.name)}`;
+    document.getElementById('page-sub').textContent = `${rems.length} lembrete${rems.length!==1?'s':''} · clique duplo no título para editar`;
+    document.getElementById('page-title').ondblclick = () => openEditCatModal(cat.id);
+    document.getElementById('page-title').style.cursor = 'pointer';
+  }
+
+  let html = '';
+
+  if (due.length > 0) {
+    html += `<div style="margin-bottom:28px"><div class="section-label" style="color:var(--accent)">🔔 Aguardando sua resposta</div>`;
+    due.forEach(r => {
+      const cat = catById(r.catId);
+      const q = (cat&&cat.question) ? cat.question : 'Você ainda quer fazer isso?';
+      html += `<div class="alert-card">
+        <div class="alert-icon">${cat?cat.icon:'📌'}</div>
+        <div class="alert-body">
+          <div class="alert-chip">${cat?esc(cat.name):'Geral'}</div>
+          <div class="alert-title">${esc(r.title)}</div>
+          ${r.url?`<div class="alert-note">🔗 ${shorten(r.url)}</div>`:''}
+          ${r.note?`<div class="alert-note">💬 ${esc(r.note)}</div>`:''}
+          <div class="alert-q">${esc(q)}</div>
+          <div class="alert-actions">
+            <button class="btn-yes" onclick="alertAct('${r.id}','yes')">✓ ${r.url?'Sim, abrir':'Sim!'}</button>
+            <button class="btn-snooze" onclick="alertAct('${r.id}','snooze')">⏰ Adiar</button>
+            <button class="btn-remove" onclick="alertAct('${r.id}','no')">✗ Remover</button>
+          </div>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  if (pending.length === 0 && due.length === 0) {
+    const cat = activeCat!=='__all__' ? catById(activeCat) : null;
+    html += `<div class="empty"><span class="e-icon">${cat?cat.icon:'✨'}</span>Nenhum lembrete aqui ainda.<div class="e-sub">Clique em "+ Novo lembrete" para começar.</div></div>`;
+  } else if (pending.length > 0) {
+    html += `<div class="section-label">Aguardando</div>`;
+    pending.forEach(r => {
+      const cat = catById(r.catId);
+      const d = daysLeft(r.remindAt);
+      const cls = d<=2?'y':d>=10?'g':'';
+      const lbl = d<=0?'hoje':d===1?'amanhã':'dias';
+      html += `<div class="reminder-card">
+        <div class="days-block"><div class="days-n ${cls}">${d<=1?'!':d}</div><div class="days-u">${lbl}</div></div>
+        <div class="vline"></div>
+        <div class="r-body">
+          <div class="r-title">${cat?cat.icon+' ':''} ${esc(r.title)}</div>
+          <div class="r-meta">${r.url?'🔗 '+shorten(r.url):r.note?'💬 '+esc(r.note).slice(0,50):cat?esc(cat.name):''}</div>
+          <div class="r-date">lembrete em ${fmtDate(r.remindAt)}</div>
+        </div>
+        <div class="r-acts">
+          ${r.url?`<button class="btn-ico" title="Abrir link" onclick="openLink('${esc(r.url)}')">↗</button>`:''}
+          <button class="btn-ico suggest" title="Sugestões relacionadas ✦IA" onclick="openSugg('${r.id}')">✦</button>
+          <button class="btn-ico" title="Editar" onclick="openEditModal('${r.id}')">✎</button>
+          <button class="btn-ico" title="Remover" onclick="deleteReminder('${r.id}')">✕</button>
+        </div>
+      </div>`;
+    });
+  }
+
+  document.getElementById('content-area').innerHTML = html;
+}
+
+// ALERT ACTIONS
+function alertAct(id, action) {
+  const r = state.reminders.find(x=>x.id===id); if(!r) return;
+  if (action==='yes') { if(r.url) openLink(r.url); state.reminders=state.reminders.filter(x=>x.id!==id); save(); toast('✓ Ótimo!'); render(); }
+  else if (action==='no') { state.reminders=state.reminders.filter(x=>x.id!==id); save(); toast('Removido'); render(); }
+  else if (action==='snooze') { snoozeTarget=id; document.getElementById('snooze-overlay').classList.add('open'); }
+}
+function deleteReminder(id) { state.reminders=state.reminders.filter(r=>r.id!==id); save(); render(); toast('Lembrete removido'); }
+function openLink(url) { window.open(url,'_blank','noopener'); }
+
+// SNOOZE
+function closeSnooze() { document.getElementById('snooze-overlay').classList.remove('open'); snoozeTarget=null; }
+function confirmSnooze() {
+  const extra = parseInt(document.getElementById('snooze-sel').value);
+  state.reminders = state.reminders.map(r=>r.id===snoozeTarget?{...r,remindAt:Date.now()+extra*86400000}:r);
+  save(); closeSnooze(); render(); toast(`⏰ Adiado ${extra} dia${extra!==1?'s':''}!`);
+}
+
+// ADD/EDIT REMINDER
+function openAddModal(prefillCat) {
+  editReminderId=null;
+  document.getElementById('add-modal-title').textContent='Novo lembrete';
+  ['add-title','add-url','add-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('add-days').value='10';
+  document.getElementById('custom-days-wrap').style.display='none';
+  populateCatSelect(prefillCat||(activeCat!=='__all__'?activeCat:(state.cats[0]?state.cats[0].id:'')));
+  document.getElementById('add-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('add-title').focus(),100);
+}
+function openEditModal(id) {
+  const r=state.reminders.find(x=>x.id===id); if(!r) return;
+  editReminderId=id;
+  document.getElementById('add-modal-title').textContent='Editar lembrete';
+  document.getElementById('add-title').value=r.title;
+  document.getElementById('add-url').value=r.url||'';
+  document.getElementById('add-note').value=r.note||'';
+  const dl=daysLeft(r.remindAt);
+  const opts=[1,3,7,10,14,21,30,60];
+  if(opts.includes(dl)){document.getElementById('add-days').value=dl;document.getElementById('custom-days-wrap').style.display='none';}
+  else{document.getElementById('add-days').value='custom';document.getElementById('custom-days-wrap').style.display='';document.getElementById('add-custom-days').value=Math.max(1,dl);}
+  populateCatSelect(r.catId);
+  document.getElementById('add-overlay').classList.add('open');
+}
+function closeAddModal() { document.getElementById('add-overlay').classList.remove('open'); editReminderId=null; }
+function populateCatSelect(sel) {
+  document.getElementById('add-cat-sel').innerHTML = state.cats.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('');
+}
+function toggleCustomDays(val) { document.getElementById('custom-days-wrap').style.display=val==='custom'?'':'none'; }
+function getDaysVal() {
+  const sel=document.getElementById('add-days');
+  if(sel.value==='custom'){const v=parseInt(document.getElementById('add-custom-days').value);return(isNaN(v)||v<1)?null:v;}
+  return parseInt(sel.value);
+}
+function saveReminder() {
+  const title=document.getElementById('add-title').value.trim();
+  const url=document.getElementById('add-url').value.trim();
+  const note=document.getElementById('add-note').value.trim();
+  const catId=document.getElementById('add-cat-sel').value;
+  const days=getDaysVal();
+  if(!title) return toast('⚠ Adicione um título');
+  if(!catId) return toast('⚠ Selecione uma categoria');
+  if(!days) return toast('⚠ Número de dias inválido');
+  if(editReminderId){
+    state.reminders=state.reminders.map(r=>r.id===editReminderId?{...r,title,url,note,catId,remindAt:Date.now()+days*86400000}:r);
+    toast('✓ Atualizado!');
+  } else {
+    state.reminders.push({id:uid(),title,url,note,catId,addedAt:Date.now(),remindAt:Date.now()+days*86400000});
+    toast('✓ Lembrete salvo!');
+  }
+  save(); closeAddModal(); render();
+}
+
+// CATEGORY MODAL
+function buildIconGrid(sel) {
+  selectedIcon=sel;
+  document.getElementById('icon-grid').innerHTML=ICONS.map(ic=>`<div class="icon-opt ${ic===sel?'sel':''}" onclick="selectIcon('${ic}')">${ic}</div>`).join('');
+}
+function selectIcon(ic) { selectedIcon=ic; document.querySelectorAll('.icon-opt').forEach(el=>el.classList.toggle('sel',el.textContent===ic)); }
+function openCatModal() {
+  editCatId=null;
+  document.getElementById('cat-modal-title').textContent='Nova categoria';
+  document.getElementById('cat-name').value='';
+  document.getElementById('cat-question').value='';
+  document.getElementById('cat-danger-zone').style.display='none';
+  buildIconGrid('📌');
+  document.getElementById('cat-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('cat-name').focus(),100);
+}
+function openEditCatModal(id) {
+  const cat=catById(id); if(!cat) return;
+  editCatId=id;
+  document.getElementById('cat-modal-title').textContent='Editar categoria';
+  document.getElementById('cat-name').value=cat.name;
+  document.getElementById('cat-question').value=cat.question||'';
+  document.getElementById('cat-danger-zone').style.display='';
+  buildIconGrid(cat.icon||'📌');
+  document.getElementById('cat-overlay').classList.add('open');
+}
+function closeCatModal() { document.getElementById('cat-overlay').classList.remove('open'); editCatId=null; }
+function saveCat() {
+  const name=document.getElementById('cat-name').value.trim();
+  const question=document.getElementById('cat-question').value.trim();
+  if(!name) return toast('⚠ Dê um nome à categoria');
+  if(editCatId){
+    state.cats=state.cats.map(c=>c.id===editCatId?{...c,name,icon:selectedIcon,question}:c);
+    toast('✓ Categoria atualizada!');
+  } else {
+    state.cats.push({id:uid(),name,icon:selectedIcon,question});
+    toast('✓ Categoria criada!');
+  }
+  save(); closeCatModal(); render();
+}
+function deleteCat() {
+  if(!editCatId) return;
+  const count=state.reminders.filter(r=>r.catId===editCatId).length;
+  if(count>0&&!confirm(`Esta categoria tem ${count} lembrete${count!==1?'s':''}. Excluir mesmo assim?`)) return;
+  state.reminders=state.reminders.filter(r=>r.catId!==editCatId);
+  state.cats=state.cats.filter(c=>c.id!==editCatId);
+  if(activeCat===editCatId) activeCat='__all__';
+  save(); closeCatModal(); render(); toast('Categoria excluída');
+}
+
+// ── AI SUGGESTIONS ──
+function closeSugg() { document.getElementById('sugg-overlay').classList.remove('open'); suggReminder=null; }
+
+async function openSugg(reminderId) {
+  const r = state.reminders.find(x=>x.id===reminderId);
+  if (!r) return;
+  suggReminder = r;
+  addedSuggIds = new Set();
+
+  const cat = catById(r.catId);
+  document.getElementById('sugg-origin').textContent = `Com base em: "${r.title}"`;
+  document.getElementById('sugg-body').innerHTML = `
+    <div class="sugg-loading">
+      <div class="sugg-spinner"></div>
+      <div class="sugg-loading-text">Consultando a IA…</div>
+    </div>`;
+  document.getElementById('sugg-overlay').classList.add('open');
+
+  const catName = cat ? cat.name : 'Geral';
+  const prompt = `O usuário tem um lembrete na categoria "${catName}" com o título: "${r.title}".${r.note ? ` Nota: "${r.note}".` : ''}
+
+Sugira 5 itens relacionados e complementares. Eles podem ser livros, filmes, receitas, artigos, podcasts, músicas, lugares — o que fizer sentido dentro do contexto da categoria "${catName}".
+
+Responda APENAS com um JSON válido, sem texto extra, sem markdown, sem backticks. O formato deve ser exatamente:
+{"suggestions":[{"title":"...","reason":"...","tags":["...","..."],"category":"${catName}"}]}
+
+Campos:
+- title: nome do item sugerido (seja específico: inclua autor para livros, diretor para filmes, etc.)
+- reason: 1-2 frases em português explicando a conexão com o item original
+- tags: 2-3 palavras-chave temáticas em português
+- category: repita o nome da categoria`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'Erro na API');
+    const text = data.content.map(b=>b.text||'').join('');
+    const parsed = JSON.parse(text.replace(/```json|```/g,'').trim());
+    renderSuggestions(parsed.suggestions, r.catId);
+  } catch (e) {
+    document.getElementById('sugg-body').innerHTML = `
+      <div class="sugg-error">
+        <span class="err-icon">⚠️</span>
+        Não foi possível gerar sugestões no momento.<br>
+        <small style="color:var(--ink2);font-size:11px;margin-top:6px;display:block">${esc(e.message)}</small>
+      </div>`;
+  }
+}
+
+function renderSuggestions(suggestions, catId) {
+  const html = suggestions.map((s, i) => `
+    <div class="sugg-card" id="sugg-card-${i}">
+      <div class="sugg-info">
+        <div class="sugg-title">${esc(s.title)}</div>
+        <div class="sugg-why">${esc(s.reason)}</div>
+        <div class="sugg-tags">${(s.tags||[]).map(t=>`<span class="sugg-tag">${esc(t)}</span>`).join('')}</div>
+      </div>
+      <button class="btn-add-sugg" id="sugg-btn-${i}" onclick="addSuggestion(${i}, ${JSON.stringify(s).replace(/"/g,'&quot;')}, '${catId}')">+ Salvar</button>
+    </div>`).join('');
+  document.getElementById('sugg-body').innerHTML = `<div class="sugg-list">${html}</div>`;
+}
+
+function addSuggestion(idx, sugg, catId) {
+  if (addedSuggIds.has(idx)) return;
+  addedSuggIds.add(idx);
+
+  const days = 10;
+  state.reminders.push({
+    id: uid(), title: sugg.title, url: '', note: sugg.reason,
+    catId: catId, addedAt: Date.now(), remindAt: Date.now() + days * 86400000
+  });
+  save(); render();
+
+  const btn = document.getElementById(`sugg-btn-${idx}`);
+  const card = document.getElementById(`sugg-card-${idx}`);
+  if (btn) { btn.textContent = '✓ Salvo'; btn.classList.add('done'); btn.disabled = true; }
+  if (card) card.classList.add('added');
+  toast('✓ Sugestão salva como lembrete!');
+}
+
+// CLOSE ON BG CLICK
+['add-overlay','cat-overlay','snooze-overlay','sugg-overlay'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){
+    if(e.target===this){
+      if(id==='add-overlay') closeAddModal();
+      else if(id==='cat-overlay') closeCatModal();
+      else if(id==='snooze-overlay') closeSnooze();
+      else if(id==='sugg-overlay') closeSugg();
+    }
+  });
+});
+
+function render() { renderSidebar(); renderMain(); }
+render();
+</script>
+</body>
+</html>
